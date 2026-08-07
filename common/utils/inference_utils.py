@@ -433,7 +433,7 @@ def tag_lr_split(tag: str, tag2pinfo):
         tag2pinfo.update(part_lr_split(tag, part_info))
 
 
-def further_extr(srcd: str, rotate=True, save_to_psd=False, tblr_split=True):
+def further_extr(srcd: str, rotate=True, save_to_psd=False, tblr_split=True, hair_k=2):
 
 
     saved = osp.join(srcd, 'optimized')
@@ -495,10 +495,15 @@ def further_extr(srcd: str, rotate=True, save_to_psd=False, tblr_split=True):
 
         if 'hair' in tag2pinfo:
             part_info = tag2pinfo.pop('hair')
-            parts = cluster_inpaint_part(**part_info)
+            parts = cluster_inpaint_part(**part_info, n_clusters=hair_k)
             parts.sort(key=lambda x: x['depth_median'])
-            tag2pinfo['hairf'] = parts[0]
-            tag2pinfo['hairb'] = parts[1]
+            if len(parts) == 1:
+                tag2pinfo['hairf'] = parts[0]
+            else:
+                tag2pinfo['hairf'] = parts[0]
+                tag2pinfo['hairb'] = parts[-1]
+                for ii, part in enumerate(parts[1:-1]):
+                    tag2pinfo[f'hairm{ii + 1}'] = part
 
     # if 'footwear' in tag2pinfo:
     #     tag2pinfo.pop('footwear')
@@ -577,11 +582,11 @@ def psd2partdicts(srcp):
     return partdict
 
 
-def seg_wdepth(srcp, *args, **kwargs):
+def seg_wdepth(srcp, *args, n_clusters=2, **kwargs):
     srcd = osp.dirname(srcp)
     part_dict = load_part(srcp)
     tag = part_dict['tag']
-    rst_list = cluster_inpaint_part(**part_dict)
+    rst_list = cluster_inpaint_part(**part_dict, n_clusters=n_clusters)
     saved = osp.join(srcd, tag)
     if len(rst_list) > 0:
         os.makedirs(saved, exist_ok=True)
@@ -593,7 +598,7 @@ def seg_wdepth(srcp, *args, **kwargs):
         print(f'seg_wdepth: failed to seg more parts')
 
 
-def seg_wdepth_psd(srcp, target_tags, savep=None):
+def seg_wdepth_psd(srcp, target_tags, savep=None, class_k=None):
     part_infos = psd2partdicts(srcp)
     if savep is None:
         savep = osp.splitext(srcp)[0] + '_wdepth.psd'
@@ -601,6 +606,7 @@ def seg_wdepth_psd(srcp, target_tags, savep=None):
         target_tags = target_tags.split(',')
     else:
         assert isinstance(target_tags, list)
+    class_k = class_k or {}
     valid_tags = list(part_infos['parts'].keys())
     for tag in target_tags:
         if tag not in part_infos['parts']:
@@ -611,7 +617,7 @@ def seg_wdepth_psd(srcp, target_tags, savep=None):
         if not np.any(mask):
             continue
         part_dict['mask'] = mask
-        rst_list = cluster_inpaint_part(**part_dict)
+        rst_list = cluster_inpaint_part(**part_dict, n_clusters=class_k.get(tag, 2))
         if len(rst_list) > 0:
             for ii, part in enumerate(rst_list):
                 sub_tag = tag + '-' + str(ii)

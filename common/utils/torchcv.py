@@ -53,7 +53,7 @@ def pad_rgb_torch(argb_tensor, return_format='rgb', input_format='argb'):
     return fg
 
 
-def cluster_inpaint_part(depth, mask, img, inpaint='lama',**kwargs):
+def cluster_inpaint_part(depth, mask, img, inpaint='lama', n_clusters=2, **kwargs):
     from sklearn.cluster import DBSCAN, HDBSCAN, MeanShift, KMeans
     import random
 
@@ -68,12 +68,13 @@ def cluster_inpaint_part(depth, mask, img, inpaint='lama',**kwargs):
     dsamples = samples = d[mask] / 255.
 
     max_nsamples = 2000
-    
+
     if len(d) > max_nsamples:
         shuffle_ids = list(range(len(d)))
         random.shuffle(shuffle_ids)
         samples = samples[shuffle_ids[:max_nsamples]]
-    cluster = KMeans(n_clusters=2, n_init="auto").fit(samples[:, None])
+    n_clusters = max(1, min(n_clusters, len(samples)))
+    cluster = KMeans(n_clusters=n_clusters, n_init="auto").fit(samples[:, None])
 
     labels = np.full((h, w), fill_value=-1)
     labels[mask] = cluster.predict(dsamples[:, None])

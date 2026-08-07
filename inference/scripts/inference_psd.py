@@ -33,6 +33,7 @@ if __name__ == '__main__':
     parser.add_argument('--inference_steps_depth', type=int, default=-1, help="inference steps of depth model")
     parser.add_argument('--save_to_psd', action='store_true')
     parser.add_argument('--tblr_split', action='store_true', help='try split parts (handwear, eyes, etc) into left-right components')
+    parser.add_argument('--hair_k', type=int, default=2, help='number of depth-based layers to split hair into (requires --tblr_split); 2=front/back (default), higher values split into more depth strata')
     parser.add_argument('--disable_progressbar', action='store_true', help='hide progressbar')
     parser.add_argument('--group_offload', action='store_true')
     args = parser.parse_args()
@@ -57,4 +58,4 @@ if __name__ == '__main__':
 
         srcname = osp.basename(osp.splitext(srcp)[0])
         saved = osp.join(args.save_dir, srcname)
-        further_extr(saved, rotate=False, save_to_psd=args.save_to_psd, tblr_split=args.tblr_split)
+        further_extr(saved, rotate=False, save_to_psd=args.save_to_psd, tblr_split=args.tblr_split, hair_k=args.hair_k)

@@ -1,3 +1,35 @@
+---
+title: See-through Custom (Drift Tavern)
+emoji: 🎭
+colorFrom: purple
+colorTo: pink
+sdk: docker
+app_port: 7860
+pinned: false
+license: apache-2.0
+short_description: Fork See-through z konfigurowalnym K dla podzialu warstw wlosow (Drift Tavern asset prep)
+---
+
+## Uwaga: fork dla Drift Tavern
+
+Ten fork parametryzuje liczbe warstw glebi wlosow (`hair_k`) w
+`common/utils/inference_utils.py::further_extr` / `common/utils/torchcv.py::cluster_inpaint_part`,
+zamiast twardo zaszytego `K=2` (przod/tyl) w oryginalnym kodzie. Zobacz `app.py`
+(interfejs Gradio) i `Dockerfile` dla wdrożenia jako Hugging Face Space.
+
+Otwarte pytania / do zweryfikowania na docelowym GPU (patrz brief projektu):
+- Czy checkpoint `layerdifforg/seethroughv0.0.2_layerdiff3d` używa taksonomii
+  tag `v2` (gdzie `hair` to jedna generowana warstwa, dzielona post-hoc przez
+  K-Means — tu `hair_k` ma znaczenie) czy `v3` (gdzie `front hair`/`back hair`
+  są generowane bezpośrednio przez model, bez K-Means — wtedy `hair_k` nie ma
+  efektu). Nie dało się tego zweryfikować bez pobrania wag (patrz `PostProcessing.md`
+  / historia PR).
+- Podział tors/nogi (Problem 2 z briefu) NIE jest sterowalny przez K-Means —
+  taksonomia (`VALID_BODY_PARTS_V2`/`V3`) nie ma w ogóle osobnej klasy
+  torso/legs ani `skin`; wymaga fine-tuningu lub heurystyki opartej o pozę,
+  poza zakresem tego forka.
+
+---
 
 See-through: Single-image Layer Decomposition for Anime Characters
 ---
